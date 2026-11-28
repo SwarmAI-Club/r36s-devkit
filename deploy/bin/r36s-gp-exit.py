@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--dev")
     ap.add_argument("--hold", type=float, default=0.0,
                     help="seconds the combo must be held (default 0)")
+    ap.add_argument("--flag", help="touch this file when the combo fires")
     args = ap.parse_args()
 
     if not args.pid and not args.name:
@@ -109,6 +110,11 @@ def main():
             if time.time() - combo_since < args.hold:
                 continue
             # fire
+            if args.flag:
+                try:
+                    open(args.flag, "w").close()
+                except OSError:
+                    pass
             if args.pid:
                 try:
                     os.kill(args.pid, signal.SIGTERM)

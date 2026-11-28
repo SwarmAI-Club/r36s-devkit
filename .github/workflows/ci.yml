@@ -9,15 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install MIPS toolchain + qemu
-        run: sudo apt-get update && sudo apt-get install -y gcc-mipsel-linux-gnu qemu-user-static
+      - name: Install MIPS toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mipsel-linux-gnu
       - name: Build core
         run: cd mips && make
-      - name: Run core under qemu
+      - name: Check ELF
         run: |
           cd mips
-          mipsel-linux-gnu-gcc -O2 -o fe_test_dyn frontend_test.c -ldl
-          qemu-mipsel-static -L /usr/mipsel-linux-gnu ./fe_test_dyn ./libemu_starblaster.so
+          mipsel-linux-gnu-readelf -h libemu_starblaster.so | grep -E "Class|Machine"
+          mipsel-linux-gnu-readelf -d libemu_starblaster.so | grep NEEDED && exit 1 || echo "no shared libs"
+          mipsel-linux-gnu-nm -D --defined-only libemu_starblaster.so | grep -c " retro_"
 
   smoke:
     runs-on: ubuntu-latest

@@ -177,7 +177,6 @@ function rg.update()
     if math.abs(ay) > DEADZONE then rg.axisY = ay end
   end
   prev, cur = cur, state
-  cur = state
 end
 
 function rg.btn(name) local p = cur or {} return p[name] == true end
@@ -232,13 +231,16 @@ end
 -- rg.newMap{ tiles = {{...}}, sheet = sheet, tileW = 8, tileH = 8, solid = {[0]=true,...} }
 function rg.newMap(o)
   local m = { tiles = o.tiles, sheet = o.sheet, tw = o.tileW or 8, th = o.tileH or 8,
-              solid = o.solid or {}, rows = #o.tiles, cols = #(o.tiles[1] or {}) }
+              solid = o.solid or {}, rows = #o.tiles, cols = 0 }
+  for _, row in ipairs(o.tiles) do if #row > m.cols then m.cols = #row end end
   function m:at(px, py)
     local c, r = math.floor(px / self.tw) + 1, math.floor(py / self.th) + 1
     if r < 1 or r > self.rows then return -1 end
     local row = self.tiles[r]
     if not row or c < 1 or c > #row then return -1 end
-    return row[c]
+    local v = row[c]
+    if v == nil then return -1 end
+    return v
   end
   function m:isSolid(px, py)
     local t = self:at(px, py)
@@ -320,6 +322,7 @@ end
 -- Musical note helper: rg.note("C4", 0.12, "square")
 local NOTES = { C = 0, Cs = 1, D = 2, Ds = 3, E = 4, F = 5, Fs = 6, G = 7, Gs = 8, A = 9, As = 10, B = 11 }
 function rg.freqOf(note)
+  note = tostring(note):gsub("#", "s")
   local name, oct = note:match("^([A-G][s]?)(%d)$")
   if not name then return 440 end
   local n = NOTES[name] + (tonumber(oct) + 1) * 12

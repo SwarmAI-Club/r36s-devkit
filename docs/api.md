@@ -33,6 +33,25 @@ function love.draw()
 end
 ```
 
+### Display scaling
+
+The 320×240 canvas is blitted to the window with one of three modes:
+
+| mode | behaviour |
+|---|---|
+| `fit` (default) | keep aspect ratio, letterbox |
+| `stretch` | fill the whole screen (may distort) |
+| `integer` | integer zoom (crisp pixels, letterbox) |
+
+```lua
+rg.setScaleMode("stretch")     -- set + persist for this game
+rg.cycleScaleMode()            -- next mode
+rg.scaleHotkey = false         -- disable the L1+R1 switch
+```
+
+By default **L1+R1 cycles the mode at runtime** and the choice is saved per game
+(slot `rg_display` in LÖVE's save directory).
+
 ---
 
 ## Colour

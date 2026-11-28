@@ -35,6 +35,14 @@ if rg.pressed("a") then shoot() end
 if rg.pressed("start") then pause() end
 ```
 
+## System hotkeys (SDK)
+
+| Combo | Action |
+|---|---|
+| **L1 + R1** | cycle display scaling: FIT → STRETCH → INTEGER (persisted per game) |
+
+Disable with `rg.scaleHotkey = false` in `love.load()`.
+
 ## Notes
 
 - Always call `rg.update()` as the **last line of `love.update`**; otherwise

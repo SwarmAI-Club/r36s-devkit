@@ -6,6 +6,9 @@
 
 local rg = {}
 
+-- forward-declared so rg.update() (defined below) can use them
+local scaleMsg, scaleMsgT = nil, 0
+
 rg.VERSION = "0.1.0"
 rg.W, rg.H = 320, 240
 rg.scale = 2
@@ -187,6 +190,12 @@ function rg.update()
     local ax, ay = js[1]:getGamepadAxis("leftx"), js[1]:getGamepadAxis("lefty")
     if math.abs(ax) > DEADZONE then rg.axisX = ax end
     if math.abs(ay) > DEADZONE then rg.axisY = ay end
+  end
+  if scaleMsgT > 0 then scaleMsgT = math.max(0, scaleMsgT - 1 / 60) end
+  local p = prev or {}
+  if rg.scaleHotkey and state.l1 and state.r1 and
+     ((not p.l1) or (not p.r1)) then
+    rg.cycleScaleMode()
   end
   prev, cur = cur, state
 end
@@ -412,6 +421,33 @@ function rg.cam.update(dt)
 end
 
 ---------------------------------------------------------------------
+-- Display scaling (fit / stretch / integer), persisted per game
+---------------------------------------------------------------------
+rg.scaleMode = "fit"
+rg.scaleHotkey = true          -- L1+R1 cycles the mode (set false to disable)
+local SCALE_ORDER = { "fit", "stretch", "integer" }
+scaleMsg, scaleMsgT = nil, 0
+
+function rg.setScaleMode(mode, persist)
+  for _, m in ipairs(SCALE_ORDER) do
+    if m == mode then
+      rg.scaleMode = mode
+      scaleMsg, scaleMsgT = mode:upper(), 1.5
+      if persist ~= false then rg.save({ mode = mode }, "rg_display") end
+      return mode
+    end
+  end
+  return rg.scaleMode
+end
+
+function rg.cycleScaleMode()
+  for i, m in ipairs(SCALE_ORDER) do
+    if m == rg.scaleMode then return rg.setScaleMode(SCALE_ORDER[i % #SCALE_ORDER + 1]) end
+  end
+  return rg.setScaleMode("fit")
+end
+
+---------------------------------------------------------------------
 -- Init / frame wrapper
 ---------------------------------------------------------------------
 function rg.init(o)
@@ -431,6 +467,10 @@ function rg.init(o)
   rg.canvas = love.graphics.newCanvas(rg.W, rg.H)
   rg.canvas:setFilter("nearest", "nearest")
   loadFont()
+  local disp = rg.load("rg_display", nil)
+  if type(disp) == "table" and disp.mode then
+    for _, m in ipairs(SCALE_ORDER) do if m == disp.mode then rg.scaleMode = m end end
+  end
   rg.setColor(1)
   love.graphics.clear()
 end
@@ -445,9 +485,28 @@ local frameCount = 0
 function rg.finish()
   love.graphics.setCanvas()
   local w, h = love.graphics.getDimensions()
-  local s = math.min(w / rg.W, h / rg.H)
+  local sx, sy, ox, oy
+  if rg.scaleMode == "stretch" then
+    sx, sy = w / rg.W, h / rg.H
+    ox, oy = 0, 0
+  elseif rg.scaleMode == "integer" then
+    local s = math.max(1, math.floor(math.min(w / rg.W, h / rg.H)))
+    sx, sy = s, s
+    ox, oy = math.floor((w - rg.W * s) / 2), math.floor((h - rg.H * s) / 2)
+  else
+    local s = math.min(w / rg.W, h / rg.H)
+    sx, sy = s, s
+    ox, oy = math.floor((w - rg.W * s) / 2), math.floor((h - rg.H * s) / 2)
+  end
   love.graphics.setColor(1, 1, 1, 1)
-  love.graphics.draw(rg.canvas, math.floor((w - rg.W * s) / 2), math.floor((h - rg.H * s) / 2), 0, s, s)
+  love.graphics.draw(rg.canvas, ox, oy, 0, sx, sy)
+
+  if scaleMsgT > 0 then
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", 4, h - 22, 10 * #scaleMsg + 8, 18)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.print("SCALE: " .. scaleMsg, 8, h - 20)
+  end
 
   -- Debug: RG_SHOT=1 saves one screenshot into LÖVE's save directory.
   if os.getenv("RG_SHOT") == "1" and frameCount == 30 then

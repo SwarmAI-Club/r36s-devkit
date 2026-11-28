@@ -37,10 +37,17 @@ local SoundData = {}
 SoundData.__index = SoundData
 function SoundData:setSample() end
 
+local NAME_MAP = { l1 = "leftshoulder", r1 = "rightshoulder", l2 = "triggerleft", r2 = "triggerright",
+                   back = "back", start = "start" }
 local Pad = {}
 Pad.__index = Pad
 function Pad:isGamepad() return true end
-function Pad:isGamepadDown(b) return MOCK.pressed[b] == true end
+function Pad:isGamepadDown(b)
+  for rgName, sdl in pairs(NAME_MAP) do
+    if sdl == b and MOCK.pressed[rgName] then return true end
+  end
+  return MOCK.pressed[b] == true
+end
 function Pad:getGamepadAxis(a) return MOCK.axes[a] or 0 end
 function Pad:getName() return "MOCK Gamepad" end
 

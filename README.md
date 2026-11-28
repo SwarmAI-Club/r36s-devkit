@@ -9,6 +9,7 @@ The kit pins the console down to a friendly, retro-friendly target:
 - **Procedural chiptune SFX** – no audio assets needed
 - **Gamepad-first input** (D-pad, analog stick, A/B/X/Y, START/SELECT, shoulders)
 - **Tilemap + sprite-sheet + AABB collision** helpers
+- **Display scaling** FIT / STRETCH / INTEGER, switchable at runtime with L1+R1
 - One command builds a single **`.love`** file → drop it on the SD card → play
 
 | Snake (example) | Template |

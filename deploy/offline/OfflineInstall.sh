@@ -72,6 +72,17 @@ bash -n /usr/local/bin/love.sh && echo "love.sh syntax OK"
 bash -n /usr/local/bin/mediaplayer.sh && echo "mediaplayer.sh syntax OK"
 ls -l /usr/local/bin/love.sh.orig /usr/local/bin/mediaplayer.sh.orig 2>/dev/null
 
+echo "-- 6b. global exit hotkey service (covers retroarch / love / mpv)"
+if [ -f "$B/r36s-hotkey.service" ]; then
+  cp -f "$B/r36s-hotkey.service" /etc/systemd/system/r36s-hotkey.service
+  systemctl daemon-reload
+  systemctl enable r36s-hotkey.service >/dev/null 2>&1
+  systemctl restart r36s-hotkey.service
+  systemctl is-active r36s-hotkey.service && echo "hotkey service active"
+else
+  echo "MISSING r36s-hotkey.service"
+fi
+
 echo "-- 7. optional WiFi profile (roms/ports/offline/wifi.txt: line1=SSID, line2=password)"
 if [ -f "$B/wifi.txt" ]; then
   SSID=$(sed -n '1p' "$B/wifi.txt" | tr -d '\r')

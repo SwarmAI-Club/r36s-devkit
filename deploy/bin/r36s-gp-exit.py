@@ -61,9 +61,11 @@ def main():
     ap.add_argument("--hold", type=float, default=0.0,
                     help="seconds the combo must be held (default 0)")
     ap.add_argument("--flag", help="touch this file when the combo fires")
+    ap.add_argument("--exec", dest="exec_cmd",
+                    help="shell command to run when the combo fires")
     args = ap.parse_args()
 
-    if not args.pid and not args.name:
+    if not args.pid and not args.name and not args.exec_cmd:
         ap.error("need --pid or --name")
 
     dev = args.dev or find_device()
@@ -81,7 +83,7 @@ def main():
     combo_since = None
 
     while True:
-        # exit if the target died
+        # exit if the target died (only when watching a specific pid)
         if args.pid:
             try:
                 os.kill(args.pid, 0)
@@ -110,6 +112,8 @@ def main():
             if time.time() - combo_since < args.hold:
                 continue
             # fire
+            if args.exec_cmd:
+                subprocess.call(["/bin/sh", "-c", args.exec_cmd])
             if args.flag:
                 try:
                     open(args.flag, "w").close()

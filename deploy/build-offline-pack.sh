@@ -18,6 +18,7 @@ cp "$ROOT/deploy/ports/YouTube-Play.sh"          "$STAGE/roms/ports/offline/YouT
 cp "$ROOT/deploy/ports/CTest.sh"                 "$STAGE/roms/ports/offline/CTest.sh"
 cp "$ROOT/dist/ctest.love"                       "$STAGE/roms/ports/offline/ctest.love"
 cp "$ROOT/assets/icons/CTest.png"                "$STAGE/roms/ports/offline/CTest.png"
+cp "$ROOT/deploy/system/r36s-hotkey.service"     "$STAGE/roms/ports/offline/r36s-hotkey.service"
 printf "# line 1 = WiFi SSID  (2.4GHz only)\n# line 2 = WiFi password\n" > "$STAGE/roms/ports/offline/wifi.txt"
 chmod +x "$STAGE/roms/ports/OfflineInstall.sh" "$STAGE/roms/ports/offline/"*.py "$STAGE/roms/ports/offline/"*.sh
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=R36S global exit hotkey (START+SELECT returns to EmulationStation)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/r36s-gp-exit.py --exec "/bin/sh -c 'pkill -x retroarch; pkill -f /opt/love2d/love; pkill -x mpv'"
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

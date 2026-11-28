@@ -27,6 +27,11 @@ function Source:stop() end
 function Source:play() end
 function Source:setPitch() end
 function Source:setVolume() end
+function Source:pause() end
+function Source:tell() return 0 end
+function Source:getDuration() return 10 end
+function Source:seek() end
+function Source:isPlaying() return false end
 
 local SoundData = {}
 SoundData.__index = SoundData
@@ -65,6 +70,7 @@ love.graphics = {
   newCanvas = function() return setmetatable({}, Canvas) end,
   newImage = function() return setmetatable({}, Image) end,
   newQuad = function() return {} end,
+  newFont = function() return { getWidth = function() return 0 end } end,
 }
 
 love.sound = { newSoundData = function() return setmetatable({}, SoundData) end }
@@ -84,6 +90,7 @@ love.filesystem = {
   exists = function(name) return MOCK.files[name] ~= nil end,
   createDirectory = noop,
 }
+love.filesystem.newFileData = function() return {} end
 love.math = { random = math.random }
 love.conf = nil
 

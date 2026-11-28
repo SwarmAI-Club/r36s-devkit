@@ -19,6 +19,18 @@ jobs:
       - name: Smoke test snake
         run: lua5.1 tools/smoketest.lua examples/snake 900
 
+      - name: Smoke test media apps
+        run: |
+          lua5.1 tools/smoketest.lua apps/photos 120
+          lua5.1 tools/smoketest.lua apps/music 120
+          lua5.1 tools/smoketest.lua apps/ebook 240
+
+      - name: Build media apps
+        run: |
+          tools/build.sh apps/photos dist/photos.love
+          tools/build.sh apps/music dist/music.love
+          tools/build.sh apps/ebook dist/ebook.love
+
       - name: Build template
         run: tools/build.sh template dist/template.love && unzip -l dist/template.love
 

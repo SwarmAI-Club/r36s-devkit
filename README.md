@@ -48,6 +48,23 @@ The kit pins the console down to a friendly, retro-friendly target:
 See [docs/install.md](docs/install.md) for the full walkthrough and
 [docs/api.md](docs/api.md) for the SDK reference.
 
+## Included apps (Ports)
+
+Three ready-made media apps, installable on the handheld:
+
+| Port | Folder | What |
+|---|---|---|
+| Photos | `/roms/photos` | full-screen image viewer with zoom + slideshow |
+| Music | `/roms/music` | playlist player with seek and progress bar |
+| Ebook | `/roms/ebooks` | plain-text reader with page turning |
+
+```bash
+R36S_HOST=ark@192.168.1.121 deploy/install-media-apps.sh
+```
+
+Then: **EmulationStation → Ports → Photos / Music / Ebook**.
+See [docs/media-apps.md](docs/media-apps.md).
+
 ## Repository layout
 
 ```
@@ -61,7 +78,9 @@ tools/run.sh            run a game locally with LÖVE
 tools/deploy.sh         scp a .love to the handheld
 tools/smoketest.lua     headless test (no LÖVE needed)
 tools/mock_love.lua     the LÖVE mock used by the smoke test
-docs/                   install / dev setup / API / controls
+apps/                   Photos / Music / Ebook media apps
+deploy/                 port launchers + one-shot installer
+docs/                   install / dev setup / API / controls / media apps
 ```
 
 ## Design guidelines

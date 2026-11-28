@@ -72,6 +72,42 @@ bash -n /usr/local/bin/love.sh && echo "love.sh syntax OK"
 bash -n /usr/local/bin/mediaplayer.sh && echo "mediaplayer.sh syntax OK"
 ls -l /usr/local/bin/love.sh.orig /usr/local/bin/mediaplayer.sh.orig 2>/dev/null
 
-echo "-- 7. restart EmulationStation (detached)"
+echo "-- 7. optional WiFi profile (roms/ports/offline/wifi.txt: line1=SSID, line2=password)"
+if [ -f "$B/wifi.txt" ]; then
+  SSID=$(sed -n '1p' "$B/wifi.txt" | tr -d '\r')
+  PSK=$(sed -n '2p' "$B/wifi.txt" | tr -d '\r')
+  if [ -n "$SSID" ] && [ -n "$PSK" ]; then
+    F="/etc/NetworkManager/system-connections/offline-wifi.nmconnection"
+    {
+      echo "[connection]"
+      echo "id=offline-wifi"
+      echo "type=wifi"
+      echo "autoconnect=true"
+      echo
+      echo "[wifi]"
+      echo "mode=infrastructure"
+      echo "ssid=$SSID"
+      echo
+      echo "[wifi-security]"
+      echo "key-mgmt=wpa-psk"
+      echo "psk=$PSK"
+      echo
+      echo "[ipv4]"
+      echo "method=auto"
+      echo "[ipv6]"
+      echo "method=auto"
+    } > "$F"
+    chmod 600 "$F"
+    nmcli con reload 2>/dev/null
+    nmcli con up id offline-wifi 2>&1 | tail -2
+    echo "wifi profile installed for SSID=$SSID"
+  else
+    echo "wifi.txt empty - skipped"
+  fi
+else
+  echo "no wifi.txt - skipped"
+fi
+
+echo "-- 8. restart EmulationStation (detached)"
 systemd-run --unit=offline-es-restart --collect --on-active=2 /bin/systemctl restart emulationstation.service
 echo "===== offline install done ====="

@@ -1,0 +1,6 @@
+dist/
+*.love
+*.zip
+.DS_Store
+__pycache__/
+font8x8_basic.h

@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua 5.1 (same semantics as LÖVE's LuaJIT)
+        run: sudo apt-get update && sudo apt-get install -y lua5.1 zip
+
+      - name: Smoke test template
+        run: lua5.1 tools/smoketest.lua template 240
+
+      - name: Smoke test snake
+        run: lua5.1 tools/smoketest.lua examples/snake 900
+
+      - name: Build template
+        run: tools/build.sh template dist/template.love && unzip -l dist/template.love
+
+      - name: Build snake
+        run: tools/build.sh examples/snake dist/snake.love && unzip -l dist/snake.love

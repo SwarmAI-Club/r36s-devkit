@@ -72,6 +72,18 @@ It calls `love.load()`, then `love.update(1/60)` + `love.draw()` for N frames,
 pressing buttons on a schedule and moving the analog stick, so input and drawing
 code paths are all executed. Any Lua error fails the run (good for CI).
 
+## Screenshots on the device (debug)
+
+Set `RG_SHOT=1` when launching on the handheld and the SDK saves one PNG of
+frame 31 into LÖVE's save directory:
+
+```bash
+export LD_LIBRARY_PATH=/opt/love2d/lib
+cd /opt/love2d
+RG_SHOT=1 ./love /roms/love2d/mygame.love
+# -> /root/.local/share/love/<identity>/rg-shot.png  (or ~ark/.local/share/love/...)
+```
+
 ## Editor tips
 
 - Lua 5.1 / LuaJIT syntax: **no** `goto`, `//`, `table.unpack` (use `unpack` if

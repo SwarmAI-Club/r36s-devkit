@@ -130,9 +130,14 @@ local GAMEPAD_BTNS = {
   left = "dpleft", right = "dpright", up = "dpup", down = "dpdown",
   a = "a", b = "b", x = "x", y = "y",
   start = "start", back = "back",
-  l1 = "leftshoulder", l2 = "lefttrigger", r1 = "rightshoulder", r2 = "righttrigger",
+  l1 = "leftshoulder", r1 = "rightshoulder",
 }
+-- L2/R2 are gamepad *axes* on SDL, not buttons.
+local AXIS_BTNS = { l2 = { "triggerleft", 1 }, r2 = { "triggerright", 1 } }
 local ANALOG = { left = {"leftx", -1}, right = {"leftx", 1}, up = {"lefty", -1}, down = {"lefty", 1} }
+local ALL_BTNS = {}
+for k in pairs(GAMEPAD_BTNS) do ALL_BTNS[k] = true end
+for k in pairs(AXIS_BTNS) do ALL_BTNS[k] = true end
 local DEADZONE = 0.4
 
 local function pads()
@@ -152,14 +157,21 @@ rg.axisX, rg.axisY = 0, 0
 function rg.update()
   local state = {}
   local js = pads()
-  for name in pairs(GAMEPAD_BTNS) do
+  for name in pairs(ALL_BTNS) do
     local held = false
-    for _, k in ipairs(BTN_KEYS[name]) do
+    for _, k in ipairs(BTN_KEYS[name] or {}) do
       if love.keyboard.isDown(k) then held = true end
     end
-    if not held then
+    if not held and GAMEPAD_BTNS[name] then
       for _, j in ipairs(js) do
-        if j:isGamepadDown(GAMEPAD_BTNS[name]) then held = true break end
+        local ok, down = pcall(j.isGamepadDown, j, GAMEPAD_BTNS[name])
+        if ok and down then held = true break end
+      end
+    end
+    if not held and AXIS_BTNS[name] then
+      for _, j in ipairs(js) do
+        local ok, v = pcall(j.getGamepadAxis, j, AXIS_BTNS[name][1])
+        if ok and v and v * AXIS_BTNS[name][2] > 0.5 then held = true break end
       end
     end
     if not held and ANALOG[name] then
@@ -429,12 +441,19 @@ function rg.begin()
   love.graphics.clear(rg.PALETTE[1][1] / 255, rg.PALETTE[1][2] / 255, rg.PALETTE[1][3] / 255, 1)
 end
 
+local frameCount = 0
 function rg.finish()
   love.graphics.setCanvas()
   local w, h = love.graphics.getDimensions()
   local s = math.min(w / rg.W, h / rg.H)
   love.graphics.setColor(1, 1, 1, 1)
   love.graphics.draw(rg.canvas, math.floor((w - rg.W * s) / 2), math.floor((h - rg.H * s) / 2), 0, s, s)
+
+  -- Debug: RG_SHOT=1 saves one screenshot into LÖVE's save directory.
+  if os.getenv("RG_SHOT") == "1" and frameCount == 30 then
+    pcall(love.graphics.captureScreenshot, "rg-shot.png")
+  end
+  frameCount = frameCount + 1
 end
 
 -- Optional FPS overlay

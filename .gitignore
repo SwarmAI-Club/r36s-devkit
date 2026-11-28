@@ -4,3 +4,6 @@ dist/
 .DS_Store
 __pycache__/
 font8x8_basic.h
+mips/*.so
+mips/fe_test
+mips/fe_test_dyn

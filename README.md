@@ -11,6 +11,10 @@ The kit pins the console down to a friendly, retro-friendly target:
 - **Tilemap + sprite-sheet + AABB collision** helpers
 - One command builds a single **`.love`** file → drop it on the SD card → play
 
+| Snake (example) | Template |
+|---|---|
+| ![Snake](assets/screenshot-snake.png) | ![Template](assets/screenshot-template.png) |
+
 ```
 ┌─────────────────────────────────────────┐
 │  PC: write Lua  →  build .love  →  SD   │

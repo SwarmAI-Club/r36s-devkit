@@ -410,6 +410,7 @@ function rg.init(o)
   if o.fullscreen == nil then fullscreen = (love.system.getOS() == "Linux")
   else fullscreen = o.fullscreen end
   pcall(love.window.setTitle, rg.title)
+  pcall(love.mouse.setVisible, false)   -- handheld: no pointer
   pcall(love.window.setMode, rg.W * rg.scale, rg.H * rg.scale, {
     fullscreen = fullscreen, fullscreentype = "desktop", vsync = 1,
     resizable = false, minwidth = rg.W, minheight = rg.H,

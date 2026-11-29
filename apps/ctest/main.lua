@@ -4,6 +4,34 @@ local rg = require("rg")
 
 local NAMES = { "up", "down", "left", "right", "a", "b", "x", "y", "start", "back", "l1", "r1", "l2", "r2" }
 local history = {}
+local CAL_FILE = "/roms/gp-map.txt"
+local SEQ = { "up", "down", "left", "right", "a", "b", "x", "y", "l1", "r1", "l2", "r2", "start", "back", "fn" }
+local calib = { active = false, step = 1, map = {}, release = true }
+local msg = nil
+
+local function rawDown()
+  local js = love.joystick.getJoysticks()
+  local j = js[1]
+  if not j or not j.isDown then return -1 end
+  local n = j:getButtonCount()
+  for i = 1, n do
+    local ok, v = pcall(j.isDown, j, i)
+    if ok and v then return i end
+  end
+  return -1
+end
+
+local function saveMap()
+  local f = io.open(CAL_FILE, "w")
+  if not f then msg = "cannot write " .. CAL_FILE; return end
+  for _, n in ipairs(SEQ) do
+    if calib.map[n] then f:write(n .. " " .. calib.map[n] .. "\n") end
+  end
+  f:close()
+  rg.rawMap = {}
+  for k, v in pairs(calib.map) do rg.rawMap[k] = v end
+  msg = "SAVED /roms/gp-map.txt"
+end
 
 local function padInfo()
   local js = love.joystick.getJoysticks()
@@ -43,9 +71,28 @@ end
 
 function love.load()
   rg.init({ title = "Controller Test" })
+  rg.loadPadMap(CAL_FILE)
+  if next(rg.rawMap) == nil then calib.active = true end
 end
 
 function love.update(dt)
+  if calib.active then
+    local idx = rawDown()
+    if idx == -1 then
+      calib.release = false
+    elseif not calib.release then
+      local name = SEQ[calib.step]
+      calib.map[name] = idx
+      calib.step = calib.step + 1
+      calib.release = true
+      if calib.step > #SEQ then
+        saveMap()
+        calib.active = false
+      end
+    end
+    rg.update()
+    return
+  end
   for _, n in ipairs(NAMES) do
     if rg.pressed(n) then
       table.insert(history, 1, n)
@@ -59,6 +106,21 @@ end
 function love.draw()
   rg.begin()
   rg.clear(1)
+
+  if calib.active then
+    rg.text("CALIBRATION", rg.W / 2, 30, { color = 11, align = "center", scale = 2 })
+    rg.text("PRESS THE BUTTON LABELED:", rg.W / 2, 70, { color = 7, align = "center" })
+    rg.text(SEQ[calib.step]:upper(), rg.W / 2, 100, { color = 12, align = "center", scale = 3, shadow = 1 })
+    rg.text(string.format("%d / %d", calib.step - 1, #SEQ), rg.W / 2, 140, { color = 6, align = "center" })
+    rg.text("(release between buttons)", rg.W / 2, 160, { color = 6, align = "center" })
+    for _, n in ipairs(SEQ) do
+      if calib.map[n] then
+        rg.text(n .. "=" .. calib.map[n], 8 + ((_ - 1) % 5) * 62, 190 + math.floor((_ - 1) / 5) * 12, { color = 12 })
+      end
+    end
+    rg.finish()
+    return
+  end
 
   rg.text("CONTROLLER TEST", rg.W / 2, 6, { color = 8, align = "center", scale = 2, shadow = 1 })
   local info = padInfo()
@@ -92,6 +154,7 @@ function love.draw()
   rg.text("RAW BTN: " .. (#raw > 0 and table.concat(raw, ",") or "-"), 24, 178, { color = 9 })
   rg.text("GUID: " .. tostring(guid):sub(1, 30), 24, 187, { color = 6 })
   rg.text("LAST: " .. (#history > 0 and table.concat(history, " > ") or "-"), 24, 196, { color = 13 })
+  if msg then rg.textAuto(msg, 24, 205, { color = 11 }) end
   rg.text("SEL+START = EXIT", rg.W - 8, 196, { color = 9, align = "right" })
 
   rg.finish()

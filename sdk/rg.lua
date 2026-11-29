@@ -133,7 +133,7 @@ local GAMEPAD_BTNS = {
   left = "dpleft", right = "dpright", up = "dpup", down = "dpdown",
   a = "a", b = "b", x = "x", y = "y",
   start = "start", back = "back",
-  l1 = "leftshoulder", r1 = "rightshoulder",
+  l1 = "leftshoulder", r1 = "rightshoulder", fn = "guide",
 }
 -- L2/R2 are gamepad *axes* on SDL, not buttons.
 local AXIS_BTNS = { l2 = { "triggerleft", 1 }, r2 = { "triggerright", 1 } }
@@ -142,8 +142,19 @@ local ANALOG = { left = {"leftx", -1}, right = {"leftx", 1}, up = {"lefty", -1},
 --   physical A (right) = SDL "b" (east), physical B (bottom) = SDL "a" (south)
 --   physical X (top)   = SDL "y" (north), physical Y (left)  = SDL "x" (west)
 rg.padLabels = "device"          -- "device" = physical labels, "sdl" = raw SDL
+rg.rawMap = {}                   -- name -> 1-based joystick button index (from rg.loadPadMap)
+function rg.loadPadMap(path)
+  local f = io.open(path or "/roms/gp-map.txt", "r")
+  if not f then return false end
+  for line in f:lines() do
+    local n, i = line:match("^(%a+)%%s+(%d+)$")
+    if n and i then rg.rawMap[n] = tonumber(i) end
+  end
+  f:close()
+  return true
+end
 local LABEL_SWAP = { a = "b", b = "a", x = "y", y = "x" }
-local ALL_BTNS = {}
+local ALL_BTNS = { fn = true }
 for k in pairs(GAMEPAD_BTNS) do ALL_BTNS[k] = true end
 for k in pairs(AXIS_BTNS) do ALL_BTNS[k] = true end
 local DEADZONE = 0.4
@@ -169,6 +180,12 @@ function rg.update()
     local held = false
     for _, k in ipairs(BTN_KEYS[name] or {}) do
       if love.keyboard.isDown(k) then held = true end
+    end
+    if not held and rg.rawMap[name] then
+      for _, j in ipairs(js) do
+        local ok, down = pcall(j.isDown, j, rg.rawMap[name])
+        if ok and down then held = true break end
+      end
     end
     if not held and GAMEPAD_BTNS[name] then
       local sdlName = GAMEPAD_BTNS[name]

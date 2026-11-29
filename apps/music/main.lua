@@ -78,9 +78,8 @@ function love.draw()
     rg.text("NO MUSIC FILES", rg.W / 2, 120, { color = 9, align = "center" })
     rg.text("PUT .mp3 IN /roms/music", rg.W / 2, 134, { color = 7, align = "center" })
   else
-    local title = files[idx] or ""
-    if #title > 38 then title = title:sub(1, 35) .. "..." end
-    rg.text(title, rg.W / 2, 70, { color = playing and 12 or 7, align = "center", shadow = 1 })
+    local title = rg.trunc(files[idx] or "", 300, { size = 14 })
+    rg.textAuto(title, rg.W / 2, 68, { size = 14, color = playing and 12 or 7, align = "center" })
 
     local pos = src and src:tell("seconds") or 0
     local dur = (src and src:getDuration()) or 0
@@ -92,10 +91,9 @@ function love.draw()
     rg.text(fmt(dur), bx + bw, by + 10, { color = 7, align = "right" })
 
     for i = math.max(1, idx - 3), math.min(#files, idx + 3) do
-      local y = 160 + (i - math.max(1, idx - 3)) * 10
-      local s = files[i]
-      if #s > 38 then s = s:sub(1, 35) .. "..." end
-      rg.text((i == idx and "> " or "  ") .. s, 8, y, { color = i == idx and 11 or 7 })
+      local y = 156 + (i - math.max(1, idx - 3)) * 13
+      local s = rg.trunc(files[i], 285, { size = 10 })
+      rg.textAuto((i == idx and "> " or "  ") .. s, 8, y, { size = 10, color = i == idx and 11 or 7 })
     end
     if msg then rg.text(msg, rg.W / 2, 220, { color = 9, align = "center" }) end
   end

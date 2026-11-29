@@ -17,6 +17,7 @@ cp "$ROOT/deploy/ports/YouTube.sh"               "$STAGE/roms/ports/offline/YouT
 cp "$ROOT/deploy/ports/YouTube-Play.sh"          "$STAGE/roms/ports/offline/YouTube-Play.sh"
 cp "$ROOT/deploy/ports/CTest.sh"                 "$STAGE/roms/ports/offline/CTest.sh"
 cp "$ROOT/dist/ctest.love"                       "$STAGE/roms/ports/offline/ctest.love"
+for a in photos music ebook; do cp "$ROOT/dist/$a.love" "$STAGE/roms/ports/offline/$a.love"; done
 cp "$ROOT/assets/icons/CTest.png"                "$STAGE/roms/ports/offline/CTest.png"
 cp "$ROOT/deploy/system/r36s-hotkey.service"     "$STAGE/roms/ports/offline/r36s-hotkey.service"
 cp "$ROOT/deploy/offline/WiFiFix.sh"             "$STAGE/roms/ports/offline/WiFiFix.sh"

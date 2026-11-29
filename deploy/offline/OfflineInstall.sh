@@ -61,6 +61,11 @@ echo "-- 4. YouTube port (with quit)"
 [ -f "$B/YouTube.sh" ] && install -m 755 "$B/YouTube.sh" /roms/ports/YouTube.sh && echo YouTube.sh OK
 [ -f "$B/YouTube-Play.sh" ] && install -m 755 "$B/YouTube-Play.sh" /roms/tools/YouTube-Play.sh && echo YouTube-Play.sh OK
 
+echo "-- 4b. refresh media apps"
+for a in photos music ebook ctest; do
+  [ -f "$B/$a.love" ] && install -m 755 "$B/$a.love" "/roms/ports/apps/$a.love" && echo "$a.love OK"
+done
+
 echo "-- 5. Controller Test port"
 mkdir -p /roms/ports/apps /roms/ports/images
 [ -f "$B/ctest.love" ] && install -m 755 "$B/ctest.love" /roms/ports/apps/ctest.love && echo ctest.love OK

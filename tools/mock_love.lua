@@ -52,6 +52,7 @@ function Pad:getGamepadAxis(a) return MOCK.axes[a] or 0 end
 function Pad:getName() return "MOCK Gamepad" end
 
 love = {}
+MOCK.font = { getWidth = function(_, str) return #tostring(str or "") * 6 end }
 
 love.system = { getOS = function() return "Linux" end }
 love.window = {
@@ -77,7 +78,9 @@ love.graphics = {
   newCanvas = function() return setmetatable({}, Canvas) end,
   newImage = function() return setmetatable({}, Image) end,
   newQuad = function() return {} end,
-  newFont = function() return { getWidth = function() return 0 end } end,
+  newFont = function() return { getWidth = function(_, str) return #tostring(str or "") * 6 end } end,
+  setFont = noop,
+  getFont = function() return MOCK.font end,
 }
 
 love.sound = { newSoundData = function() return setmetatable({}, SoundData) end }

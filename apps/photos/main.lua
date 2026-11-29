@@ -85,8 +85,8 @@ function love.draw()
   -- HUD
   if imgName then
     rg.rectFill(0, 0, rg.W, 10, 1)
-    local nm = imgName; if #nm > 28 then nm = nm:sub(1, 25) .. "..." end
-    rg.text(string.format("%d/%d %s", idx, #files, nm), 2, 1, { color = 8 })
+    local nm = rg.trunc(imgName, 230)
+    rg.textAuto(string.format("%d/%d %s", idx, #files, nm), 2, 1, { color = 8 })
     rg.text(zoom == 0 and "FIT" or (zoom .. "X"), rg.W - 2, 1, { color = 11, align = "right" })
   end
   rg.rectFill(0, rg.H - 10, rg.W, 10, 1)

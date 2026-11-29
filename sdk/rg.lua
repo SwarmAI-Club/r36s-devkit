@@ -447,6 +447,103 @@ function rg.cycleScaleMode()
   return rg.setScaleMode("fit")
 end
 
+
+---------------------------------------------------------------------
+-- Unicode / CJK text (system TrueType font, used only when needed)
+---------------------------------------------------------------------
+rg.FONT_CANDIDATES = {
+  "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+  "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+  "/usr/share/fonts/truetype/unifont/unifont.ttf",
+}
+rg.sysFont = nil
+rg.sysFontSize = nil
+
+local function readAll(path)
+  local f = io.open(path, "rb")
+  if not f then return nil end
+  local d = f:read("*a")
+  f:close()
+  return d
+end
+
+function rg.loadSystemFont(size)
+  size = size or 12
+  if rg.sysFont and rg.sysFontSize == size then return rg.sysFont end
+  local list = {}
+  local env = os.getenv("RG_FONT")
+  if env then list[#list + 1] = env end
+  for _, p in ipairs(rg.FONT_CANDIDATES) do list[#list + 1] = p end
+  for _, path in ipairs(list) do
+    local data = readAll(path)
+    if data then
+      local ok, fd = pcall(love.filesystem.newFileData, data, "rgfont.ttf")
+      if ok then
+        local ok2, font = pcall(love.graphics.newFont, fd, size)
+        if ok2 and font then
+          rg.sysFont, rg.sysFontSize = font, size
+          return font
+        end
+      end
+    end
+  end
+  return nil
+end
+
+function rg.hasNonAscii(s) return tostring(s):find("[\128-\255]") ~= nil end
+
+-- byte length of the UTF-8 sequence starting with byte b
+function rg.utf8len(b)
+  if b < 0x80 then return 1 elseif b < 0xE0 then return 2 elseif b < 0xF0 then return 3 end
+  return 4
+end
+
+function rg.textWidthAuto(s, opts)
+  opts = opts or {}
+  if rg.hasNonAscii(s) then
+    local font = rg.loadSystemFont(opts.size or 12)
+    if font then return font:getWidth(tostring(s)) end
+  end
+  return rg.textWidth(s, opts.scale)
+end
+
+function rg.textAuto(str, x, y, opts)
+  opts = opts or {}
+  str = tostring(str)
+  if rg.hasNonAscii(str) then
+    local font = rg.loadSystemFont(opts.size or 12)
+    if font then
+      local w = font:getWidth(str)
+      if opts.align == "center" then x = x - w / 2 elseif opts.align == "right" then x = x - w end
+      local prev = love.graphics.getFont()
+      love.graphics.setFont(font)
+      rg.setColor(opts.color or 8)
+      love.graphics.print(str, math.floor(x), math.floor(y))
+      love.graphics.setFont(prev)
+      return
+    end
+  end
+  rg.text(str, x, y, opts)
+end
+
+-- fit a (possibly UTF-8) string into maxW pixels
+function rg.trunc(s, maxW, opts)
+  opts = opts or {}
+  s = tostring(s)
+  if rg.textWidthAuto(s, opts) <= maxW then return s end
+  local out, i, n = {}, 1, #s
+  while i <= n do
+    local len = rg.utf8len(s:byte(i))
+    out[#out + 1] = s:sub(i, i + len - 1)
+    if rg.textWidthAuto(table.concat(out) .. "...", opts) > maxW then
+      table.remove(out)
+      break
+    end
+    i = i + len
+  end
+  return table.concat(out) .. "..."
+end
+
 ---------------------------------------------------------------------
 -- Init / frame wrapper
 ---------------------------------------------------------------------

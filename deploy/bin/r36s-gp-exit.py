@@ -22,9 +22,12 @@ import subprocess
 import sys
 import time
 
-BTN_SELECT = 0x13A
-BTN_START = 0x13B
-BTN_MODE = 0x13C
+BTN_SELECT = 0x13A   # 314
+BTN_START = 0x13B    # 315
+BTN_MODE = 0x13C     # 316
+BTN_THUMBL = 0x13D   # 317
+# Some pads report START/SELECT as THUMBL/MODE; accept any two of these.
+TRACKED = {BTN_SELECT, BTN_START, BTN_MODE, BTN_THUMBL}
 EV_KEY = 0x01
 
 # struct input_event: struct timeval (2 longs) + __u16 type + __u16 code + __s32 value
@@ -111,11 +114,11 @@ def main():
             if dbg:
                 dbg.write("KEY code=%d value=%d\n" % (code, value))
                 dbg.flush()
-            if code not in (BTN_SELECT, BTN_START, BTN_MODE):
+            if code not in TRACKED:
                 continue
             held[code] = value
-            active = (held.get(BTN_MODE) or
-                      (held.get(BTN_SELECT) and held.get(BTN_START)))
+            nheld = sum(1 for c in TRACKED if held.get(c))
+            active = nheld >= 2
             if not active:
                 combo_since = None
                 continue

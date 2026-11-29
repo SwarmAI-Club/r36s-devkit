@@ -144,6 +144,9 @@ local ANALOG = { left = {"leftx", -1}, right = {"leftx", 1}, up = {"lefty", -1},
 rg.padLabels = "device"          -- "device" = physical labels, "sdl" = raw SDL
 rg.rawMap = {}                   -- name -> 1-based joystick button index (from rg.loadPadMap)
 rg.quitCombo = true              -- START+SELECT quits (SDK apps)
+-- calibrated on the R36S (1-based joystick button indices)
+rg.R36S_MAP = { up = 9, down = 10, left = 11, right = 12, a = 2, b = 1, x = 3, y = 4,
+                l1 = 5, r1 = 6, l2 = 7, r2 = 8, start = 14, back = 13, fn = 17 }
 function rg.loadPadMap(path)
   local f = io.open(path or "/roms/gp-map.txt", "r")
   if not f then return false end
@@ -679,7 +682,9 @@ function rg.init(o)
   rg.canvas = love.graphics.newCanvas(rg.W, rg.H)
   rg.canvas:setFilter("nearest", "nearest")
   loadFont()
-  pcall(rg.loadPadMap)
+  if not pcall(rg.loadPadMap) or next(rg.rawMap) == nil then
+    for k, v in pairs(rg.R36S_MAP) do rg.rawMap[k] = v end
+  end
   local disp = rg.load("rg_display", nil)
   if type(disp) == "table" and disp.mode then
     for _, m in ipairs(SCALE_ORDER) do if m == disp.mode then rg.scaleMode = m end end

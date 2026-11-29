@@ -91,6 +91,15 @@ else
   echo "MISSING r36s-hotkey.service"
 fi
 
+echo "-- 6c. wifi self-heal service"
+if [ -f "$B/r36s-wifi-fix.service" ]; then
+  cp -f "$B/r36s-wifi-fix.service" /etc/systemd/system/r36s-wifi-fix.service
+  systemctl daemon-reload
+  systemctl enable r36s-wifi-fix.service >/dev/null 2>&1
+  systemctl restart r36s-wifi-fix.service
+  echo "wifi-fix service enabled"
+fi
+
 echo "-- 7. optional WiFi profile (roms/ports/offline/wifi.txt: line1=SSID, line2=password)"
 if [ -f "$B/wifi.txt" ]; then
   SSID=$(sed -n '1p' "$B/wifi.txt" | tr -d '\r')

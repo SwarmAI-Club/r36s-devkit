@@ -1,12 +1,12 @@
 [Unit]
-Description=R36S wifi self-heal (reload 8188eu, radio on, retry saved networks)
+Description=R36S wifi self-heal (load 8188fu, rfkill unblock, no powersave, retry)
 After=NetworkManager.service network.target
 Wants=NetworkManager.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'modprobe 8188eu 2>/dev/null; modprobe r8188eu 2>/dev/null; sleep 3; nmcli radio wifi on >/dev/null 2>&1; sleep 2; for c in $(nmcli -t -f NAME con show 2>/dev/null); do nmcli con up "$c" >/dev/null 2>&1; done'
+ExecStart=/bin/sh -c 'modprobe 8188fu 2>/dev/null; modprobe 8188eu 2>/dev/null; modprobe r8188eu 2>/dev/null; rfkill unblock all 2>/dev/null; sleep 4; nmcli radio wifi on >/dev/null 2>&1; sleep 3; for c in $(nmcli -t -f NAME con show 2>/dev/null); do nmcli con up "$c" >/dev/null 2>&1; done'
 
 [Install]
 WantedBy=multi-user.target

@@ -40,6 +40,18 @@ open(p, 'w').write(s[:m.start()] + block + s[m.end():])
 print('patched')
 PY
 
+echo "-- 2b. mpv smoothness flags (software decode tuning)"
+python3 - <<'PY2'
+p='/usr/local/bin/mediaplayer.sh'
+s=open(p).read()
+if '--framedrop' not in s:
+    s=s.replace('--hwdec=auto', '--hwdec=no --vd-lavc-threads=4 --framedrop=decoder+vo --scale=bilinear --dither=no --deband=no --cache=yes --cache-secs=60')
+    open(p,'w').write(s)
+    print('mpv flags added')
+else:
+    print('mpv flags already set')
+PY2
+
 echo "-- 3. patch mediaplayer.sh (START+SELECT stops Movies)"
 python3 - <<'PY'
 import os, shutil
@@ -93,6 +105,13 @@ if [ -f "$B/r36s-hotkey.service" ]; then
 else
   echo "MISSING r36s-hotkey.service"
 fi
+
+echo "-- 6b2. wifi: powersave off + module 8188fu"
+mkdir -p /etc/NetworkManager/conf.d
+printf '[connection]\nwifi.powersave = 2\n' > /etc/NetworkManager/conf.d/99-r36s-nopowersave.conf
+for m in 8188fu 8188eu r8188eu; do modprobe $m 2>/dev/null && echo "modprobe $m ok"; done
+rfkill unblock all 2>/dev/null
+systemctl restart NetworkManager 2>/dev/null
 
 echo "-- 6c. wifi self-heal service"
 if [ -f "$B/r36s-wifi-fix.service" ]; then

@@ -138,6 +138,11 @@ local GAMEPAD_BTNS = {
 -- L2/R2 are gamepad *axes* on SDL, not buttons.
 local AXIS_BTNS = { l2 = { "triggerleft", 1 }, r2 = { "triggerright", 1 } }
 local ANALOG = { left = {"leftx", -1}, right = {"leftx", 1}, up = {"lefty", -1}, down = {"lefty", 1} }
+-- The R36S silkscreen labels differ from SDL positions:
+--   physical A (right) = SDL "b" (east), physical B (bottom) = SDL "a" (south)
+--   physical X (top)   = SDL "y" (north), physical Y (left)  = SDL "x" (west)
+rg.padLabels = "device"          -- "device" = physical labels, "sdl" = raw SDL
+local LABEL_SWAP = { a = "b", b = "a", x = "y", y = "x" }
 local ALL_BTNS = {}
 for k in pairs(GAMEPAD_BTNS) do ALL_BTNS[k] = true end
 for k in pairs(AXIS_BTNS) do ALL_BTNS[k] = true end
@@ -166,8 +171,10 @@ function rg.update()
       if love.keyboard.isDown(k) then held = true end
     end
     if not held and GAMEPAD_BTNS[name] then
+      local sdlName = GAMEPAD_BTNS[name]
+      if rg.padLabels == "device" and LABEL_SWAP[name] then sdlName = GAMEPAD_BTNS[LABEL_SWAP[name]] end
       for _, j in ipairs(js) do
-        local ok, down = pcall(j.isGamepadDown, j, GAMEPAD_BTNS[name])
+        local ok, down = pcall(j.isGamepadDown, j, sdlName)
         if ok and down then held = true break end
       end
     end

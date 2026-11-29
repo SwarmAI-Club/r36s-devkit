@@ -80,6 +80,9 @@ ls -l /usr/local/bin/love.sh.orig /usr/local/bin/mediaplayer.sh.orig 2>/dev/null
 echo "-- 6a. WiFiFix port"
 [ -f "$B/WiFiFix.sh" ] && install -m 755 "$B/WiFiFix.sh" /roms/ports/WiFiFix.sh && echo WiFiFix.sh OK
 
+echo "-- 6a2. gamepad debug port"
+[ -f "$B/GPDebug.sh" ] && install -m 755 "$B/GPDebug.sh" /roms/ports/GPDebug.sh && echo GPDebug.sh OK
+
 echo "-- 6b. global exit hotkey service (covers retroarch / love / mpv)"
 if [ -f "$B/r36s-hotkey.service" ]; then
   cp -f "$B/r36s-hotkey.service" /etc/systemd/system/r36s-hotkey.service

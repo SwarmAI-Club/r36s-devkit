@@ -14,6 +14,21 @@ local function padInfo()
   return #names > 0 and table.concat(names, ", ") or "no joystick"
 end
 
+local function rawButtons()
+  local js = love.joystick.getJoysticks()
+  local j = js[1]
+  if not j or not j.isDown or not j.getButtonCount then return {}, "no raw api" end
+  local out = {}
+  local n = j:getButtonCount()
+  for i = 1, math.min(n, 20) do
+    local ok, v = pcall(j.isDown, j, i)
+    if ok and v then out[#out + 1] = tostring(i) end
+  end
+  local guid = "?"
+  if j.getGUID then local ok, g = pcall(j.getGUID, j); if ok then guid = tostring(g) end end
+  return out, guid
+end
+
 local function rawAxes()
   local js = love.joystick.getJoysticks()
   local j = js[1]
@@ -73,8 +88,11 @@ function love.draw()
   rg.rectFill(cx - 2, 144, 4, 10, 11)
   if ax[1] then rg.text(table.concat(ax, " "), 24, 168, { color = 6 }) end
 
-  rg.text("LAST: " .. (#history > 0 and table.concat(history, " > ") or "-"), 24, 190, { color = 13 })
-  rg.text("SELECT+START = EXIT", rg.W - 8, 190, { color = 9, align = "right" })
+  local raw, guid = rawButtons()
+  rg.text("RAW BTN: " .. (#raw > 0 and table.concat(raw, ",") or "-"), 24, 178, { color = 9 })
+  rg.text("GUID: " .. tostring(guid):sub(1, 30), 24, 187, { color = 6 })
+  rg.text("LAST: " .. (#history > 0 and table.concat(history, " > ") or "-"), 24, 196, { color = 13 })
+  rg.text("SEL+START = EXIT", rg.W - 8, 196, { color = 9, align = "right" })
 
   rg.finish()
 end

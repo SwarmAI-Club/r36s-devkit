@@ -63,9 +63,11 @@ def main():
     ap.add_argument("--flag", help="touch this file when the combo fires")
     ap.add_argument("--exec", dest="exec_cmd",
                     help="shell command to run when the combo fires")
+    ap.add_argument("--debug-log",
+                    help="log every key event (type,code,value) to this file")
     args = ap.parse_args()
 
-    if not args.pid and not args.name and not args.exec_cmd:
+    if not args.pid and not args.name and not args.exec_cmd and not args.debug_log:
         ap.error("need --pid or --name")
 
     dev = args.dev or find_device()
@@ -81,6 +83,11 @@ def main():
 
     held = {}
     combo_since = None
+    dbg = None
+    if args.debug_log:
+        dbg = open(args.debug_log, "a")
+        dbg.write("=== r36s-gp-exit debug %s ===\n" % dev)
+        dbg.flush()
 
     while True:
         # exit if the target died (only when watching a specific pid)
@@ -99,7 +106,12 @@ def main():
             continue
         for off in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE):
             _, _, etype, code, value = struct.unpack(EVENT_FMT, data[off:off + EVENT_SIZE])
-            if etype != EV_KEY or code not in (BTN_SELECT, BTN_START, BTN_MODE):
+            if etype != EV_KEY:
+                continue
+            if dbg:
+                dbg.write("KEY code=%d value=%d\n" % (code, value))
+                dbg.flush()
+            if code not in (BTN_SELECT, BTN_START, BTN_MODE):
                 continue
             held[code] = value
             active = (held.get(BTN_MODE) or

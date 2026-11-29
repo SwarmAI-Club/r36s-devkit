@@ -7,11 +7,10 @@ LOG=/roms/wifi-fix.log
 exec >>"$LOG" 2>&1
 echo "===== wifi fix $(date) ====="
 
-echo "-- usb wifi ids --"
+echo "-- ALL usb devices (bus-port vendor:product name) --"
 for d in /sys/bus/usb/devices/*/; do
   [ -f "$d/idVendor" ] || continue
-  v=$(cat "$d/idVendor"); p=$(cat "$d/idProduct")
-  case "$v" in 0bda) echo "realtek $v:$p at $d";; esac
+  echo "$(basename "$d")  $(cat "$d/idVendor"):$(cat "$d/idProduct")  $(cat "$d/product" 2>/dev/null)"
 done
 
 echo "-- modules before --"; lsmod | grep -iE "8188|8723|8821|rtl" || echo none
@@ -21,6 +20,12 @@ for m in 8188fu 8188eu r8188eu 8723ds 8821cu 8812au; do
 done
 sleep 3
 echo "-- modules after --"; lsmod | grep -iE "8188|8723|8821|rtl" || echo none
+
+echo "-- ALL usb devices after modprobe --"
+for d in /sys/bus/usb/devices/*/; do
+  [ -f "$d/idVendor" ] || continue
+  echo "$(basename "$d")  $(cat "$d/idVendor"):$(cat "$d/idProduct")  $(cat "$d/product" 2>/dev/null)"
+done
 
 echo "-- rfkill --"; rfkill list 2>&1; rfkill unblock all 2>&1
 
@@ -34,14 +39,14 @@ echo "-- radio --"; nmcli radio all 2>&1; nmcli radio wifi on 2>&1
 echo "-- devices --"; nmcli device status 2>&1
 echo "-- connections --"; nmcli -f NAME,TYPE,DEVICE,AUTOCONNECT con show 2>&1
 
-echo "-- retry saved connections --"
-nmcli -t -f NAME con show 2>/dev/null | while IFS= read -r c; do
+echo "-- retry saved wifi connections --"
+nmcli -t -f NAME,TYPE con show 2>/dev/null | grep ':wifi$' | cut -d: -f1 | while IFS= read -r c; do
   [ -z "$c" ] && continue
   echo "> $c"
   timeout 20 nmcli con up "$c" 2>&1 | tail -2
 done
 
 echo "-- ip --"; ip -4 addr 2>&1 | grep -E "inet |^[0-9]+:"
-echo "-- dmesg (usb/wifi, last 40) --"; dmesg 2>/dev/null | grep -iE "usb|8188|wlan|dwc|hub" | tail -40
+echo "-- dmesg (usb/wifi/hub, last 50) --"; dmesg 2>/dev/null | grep -iE "usb|8188|wlan|dwc|hub|phy" | tail -50
 echo "===== done ====="
 sync

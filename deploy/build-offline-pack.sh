@@ -12,6 +12,13 @@ trap 'rm -rf "$STAGE"' EXIT
 
 mkdir -p "$STAGE/roms/ports/offline" "$STAGE/roms/tools"
 cp "$ROOT/deploy/offline/OfflineInstall.sh"      "$STAGE/roms/ports/OfflineInstall.sh"
+for f in Photos.sh Music.sh Ebook.sh CTest.sh YouTube.sh; do
+  cp "$ROOT/deploy/ports/$f" "$STAGE/roms/ports/$f"
+done
+cp "$ROOT/deploy/offline/WiFiFix.sh"  "$STAGE/roms/ports/WiFiFix.sh"
+cp "$ROOT/deploy/offline/GPDebug.sh"  "$STAGE/roms/ports/GPDebug.sh"
+mkdir -p "$STAGE/roms/ports/images"
+cp "$ROOT"/assets/icons/*.png "$STAGE/roms/ports/images/"
 cp "$ROOT/deploy/bin/r36s-gp-exit.py"            "$STAGE/roms/ports/offline/r36s-gp-exit.py"
 cp "$ROOT/deploy/ports/YouTube.sh"               "$STAGE/roms/ports/offline/YouTube.sh"
 cp "$ROOT/deploy/ports/YouTube-Play.sh"          "$STAGE/roms/ports/offline/YouTube-Play.sh"

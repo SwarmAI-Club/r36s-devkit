@@ -524,9 +524,13 @@ end
 
 function rg.textWidthAuto(s, opts)
   opts = opts or {}
-  if rg.hasNonAscii(s) then
+  s = tostring(s)
+  if rg.hasNonAscii(s) and rg.utf8valid(s) then
     local font = rg.loadSystemFont(opts.size or 12)
-    if font then return font:getWidth(tostring(s)) end
+    if font then
+      local ok, w = pcall(font.getWidth, font, s)
+      if ok and w then return w end
+    end
   end
   return rg.textWidth(s, opts.scale)
 end
@@ -534,19 +538,22 @@ end
 function rg.textAuto(str, x, y, opts)
   opts = opts or {}
   str = tostring(str)
-  if rg.hasNonAscii(str) then
+  if rg.hasNonAscii(str) and rg.utf8valid(str) then
     local font = rg.loadSystemFont(opts.size or 12)
     if font then
-      local w = font:getWidth(str)
-      if opts.align == "center" then x = x - w / 2 elseif opts.align == "right" then x = x - w end
-      local prev = love.graphics.getFont()
-      love.graphics.setFont(font)
-      rg.setColor(opts.color or 8)
-      love.graphics.print(str, math.floor(x), math.floor(y))
-      love.graphics.setFont(prev)
-      return
+      local okw, w = pcall(font.getWidth, font, str)
+      if okw and w then
+        if opts.align == "center" then x = x - w / 2 elseif opts.align == "right" then x = x - w end
+        local prev = love.graphics.getFont()
+        love.graphics.setFont(font)
+        rg.setColor(opts.color or 8)
+        pcall(love.graphics.print, str, math.floor(x), math.floor(y))
+        love.graphics.setFont(prev)
+        return
+      end
     end
   end
+  if not rg.utf8valid(str) then str = str:gsub("[\128-\255]+", "?") end
   rg.text(str, x, y, opts)
 end
 
@@ -566,6 +573,85 @@ function rg.trunc(s, maxW, opts)
     i = i + len
   end
   return table.concat(out) .. "..."
+end
+
+
+---------------------------------------------------------------------
+-- Encoding helpers (GBK -> UTF-8) and crash-proof text
+---------------------------------------------------------------------
+local gbkData = nil
+function rg.loadGbk()
+  if gbkData then return gbkData end
+  local d = love.filesystem.read("gbk.bin") or love.filesystem.read("assets/gbk.bin")
+  gbkData = d
+  return d
+end
+
+function rg.utf8valid(s)
+  local i, n = 1, #s
+  while i <= n do
+    local b = s:byte(i)
+    if b < 0x80 then i = i + 1
+    elseif b >= 0xC2 and b <= 0xDF then
+      local b2 = s:byte(i + 1)
+      if not b2 or b2 < 0x80 or b2 > 0xBF then return false end
+      i = i + 2
+    elseif b >= 0xE0 and b <= 0xEF then
+      local b2, b3 = s:byte(i + 1), s:byte(i + 2)
+      if not b2 or not b3 or b2 < 0x80 or b2 > 0xBF or b3 < 0x80 or b3 > 0xBF then return false end
+      if b == 0xE0 and b2 < 0xA0 then return false end
+      if b == 0xED and b2 > 0x9F then return false end
+      i = i + 3
+    elseif b >= 0xF0 and b <= 0xF4 then
+      local b2, b3, b4 = s:byte(i + 1), s:byte(i + 2), s:byte(i + 3)
+      if not b2 or not b3 or not b4 or b2 < 0x80 or b2 > 0xBF or b3 < 0x80 or b3 > 0xBF or b4 < 0x80 or b4 > 0xBF then
+        return false
+      end
+      i = i + 4
+    else
+      return false
+    end
+  end
+  return true
+end
+
+local function utf8char(cp)
+  if cp < 0x80 then return string.char(cp)
+  elseif cp < 0x800 then return string.char(0xC0 + math.floor(cp / 64), 0x80 + cp % 64)
+  elseif cp < 0x10000 then
+    return string.char(0xE0 + math.floor(cp / 4096), 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
+  end
+  return string.char(0xF0 + math.floor(cp / 262144), 0x80 + math.floor(cp / 4096) % 64,
+                     0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
+end
+
+-- Returns a valid UTF-8 string: passes UTF-8 through, else decodes GBK.
+function rg.toUtf8(s)
+  if not s or s == "" then return s or "" end
+  s = s:gsub("^\239\187\191", "")              -- strip UTF-8 BOM
+  if rg.utf8valid(s) then return s end
+  local d = rg.loadGbk()
+  if not d then return (s:gsub("[\128-\255]+", "?")) end
+  local out, i, n = {}, 1, #s
+  while i <= n do
+    local b1 = s:byte(i)
+    if b1 < 0x80 then
+      out[#out + 1] = string.char(b1); i = i + 1
+    elseif b1 >= 0x81 and b1 <= 0xFE and i < n then
+      local b2 = s:byte(i + 1)
+      if b2 >= 0x40 and b2 <= 0xFE then
+        local off = ((b1 - 0x81) * 191 + (b2 - 0x40)) * 2
+        local cp = (d:byte(off + 1) or 0) + (d:byte(off + 2) or 0) * 256
+        out[#out + 1] = cp > 0 and utf8char(cp) or "?"
+        i = i + 2
+      else
+        out[#out + 1] = "?"; i = i + 1
+      end
+    else
+      out[#out + 1] = "?"; i = i + 1
+    end
+  end
+  return table.concat(out)
 end
 
 ---------------------------------------------------------------------

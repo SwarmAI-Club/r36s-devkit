@@ -1,103 +1,107 @@
--- Ebook - minimal text reader for the R36S (.txt / .md, UTF-8)
+-- Ebook - text reader (.txt/.md, UTF-8 or GBK) with lazy pagination
 local rg = require("rg")
 
 local DIR = os.getenv("RG_EBOOK_DIR") or "/roms/ebooks"
-local EXTS = { txt = true, md = true, log = true, srt = true }
+local EXTS = { txt = true, md = true, log = true, srt = true, nfo = true }
 
-local COLS, ROWS = 40, 26          -- ascii mode: 8px font
-local lineH, cjkMode = 8, false
 local files, sel = {}, 0
-local mode = "list"                -- list | read
-local lines, page, title = {}, 1, ""
+local mode = "list"
+local title = ""
+local raw, rawLen = "", 0
+local cjk = false
+local lineH, ROWS, maxW = 8, 26, 312
+local page = 1
+local offsets = { 1 }         -- page -> byte offset
+local curLines, curNext = {}, 1
+local msg = nil
 
 local function listFiles()
   files = {}
-  local p = io.popen('ls -1 "' .. DIR .. '" 2>/dev/null')
+  local p = io.popen('find "' .. DIR .. '" -maxdepth 1 -type f 2>/dev/null')
   if not p then return end
-  for name in p:lines() do
-    local ext = name:lower():match("%.([%w]+)$")
-    if ext and EXTS[ext] then files[#files + 1] = name end
+  for path in p:lines() do
+    local ext = path:lower():match("%.([%w]+)$")
+    if ext and EXTS[ext] then
+      files[#files + 1] = path
+    end
   end
   p:close()
-  table.sort(files)
+  table.sort(files, function(a, b) return a:lower() < b:lower() end)
 end
 
--- UTF-8 / CJK wrap: CJK glyph = 2 units, ascii = 1 unit
-local function wrapUnits(text, maxUnits)
-  local out = {}
-  for para in (text .. "\n"):gmatch("(.-)\n") do
-    para = para:gsub("\r", ""):gsub("\t", "  ")
-    if para == "" then
-      out[#out + 1] = ""
-    else
-      local line, units, i, n = {}, 0, 1, #para
-      while i <= n do
-        local b = para:byte(i)
-        local len = rg.utf8len(b)
-        local w = (b >= 0xE0) and 2 or 1
-        if units + w > maxUnits then
-          out[#out + 1] = table.concat(line); line = {}; units = 0
-        end
-        line[#line + 1] = para:sub(i, i + len - 1)
-        units = units + w
-        i = i + len
-      end
-      out[#out + 1] = table.concat(line)
-    end
-  end
-  if #out == 0 then out[1] = "" end
-  return out
+local function baseName(path) return (path:match("([^/]+)$") or path) end
+
+---------------------------------------------------------------------
+-- pagination (wrap only the page you are on)
+---------------------------------------------------------------------
+local function charWidth(ch)
+  if cjk then return rg.textWidthAuto(ch, { size = 13 }) end
+  return 8
 end
 
-local function wrap(text)
-  local out = {}
-  for para in (text .. "\n"):gmatch("(.-)\n") do
-    para = para:gsub("\r", ""):gsub("\t", "    ")
-    if para == "" then
-      out[#out + 1] = ""
-    else
-      local line = ""
-      for word in para:gmatch("%S+") do
-        while #word > COLS do
-          if #line > 0 then out[#out + 1] = line; line = "" end
-          out[#out + 1] = word:sub(1, COLS)
-          word = word:sub(COLS + 1)
-        end
-        if #line == 0 then line = word
-        elseif #line + 1 + #word <= COLS then line = line .. " " .. word
-        else out[#out + 1] = line; line = word end
-      end
-      out[#out + 1] = line
+local function layout(from)
+  local lines, i, n = {}, from, rawLen
+  while #lines < ROWS and i <= n do
+    local parts, w = {}, 0
+    while i <= n do
+      local b = raw:byte(i)
+      if b == 10 then i = i + 1; break end          -- newline
+      local len = rg.utf8len(b)
+      local ch = raw:sub(i, i + len - 1)
+      local cw = charWidth(ch)
+      if w + cw > maxW and #parts > 0 then break end
+      parts[#parts + 1] = ch
+      w = w + cw
+      i = i + len
+    end
+    lines[#lines + 1] = table.concat(parts)
+  end
+  return lines, i
+end
+
+local function gotoPage(n)
+  if n < 1 then n = 1 end
+  if n < page then
+    -- jump back: rebuild from stored offsets if possible
+    if offsets[n] then page = n else page = 1 end
+  end
+  if not offsets[page] then
+    -- walk forward to the target
+    while #offsets < page and offsets[#offsets] do
+      local _, nxt = layout(offsets[#offsets])
+      if nxt >= rawLen and #offsets < page then break end
+      offsets[#offsets + 1] = nxt
     end
   end
-  if #out == 0 then out[1] = "(empty file)" end
-  return out
+  curLines, curNext = layout(offsets[page] or 1)
+  offsets[page + 1] = curNext
+end
+
+local function totalPagesKnown()
+  if rawLen == 0 then return 1 end
+  local n = 1
+  while offsets[n] and offsets[n] < rawLen do n = n + 1 end
+  return (offsets[n] and offsets[n] >= rawLen) and n or nil
 end
 
 local function open(idx)
-  local name = files[idx]
-  if not name then return end
-  local f = io.open(DIR .. "/" .. name, "rb")
-  if not f then return end
+  local path = files[idx]
+  if not path then return end
+  local f = io.open(path, "rb")
+  if not f then msg = "cannot open"; return end
   local data = f:read("*a"); f:close()
-  title = name
-  cjkMode = rg.hasNonAscii(data) and rg.loadSystemFont(12) ~= nil
-  if cjkMode then
-    lineH = 14
-    ROWS = 15
-    lines = wrapUnits(data, 52)
-  else
-    lineH = 8
-    ROWS = 26
-    lines = wrap(data)
-  end
+  if not data then msg = "empty"; return end
+  raw = rg.toUtf8(data)
+  rawLen = #raw
+  title = rg.toUtf8(baseName(path))
+  cjk = rg.hasNonAscii(raw) and rg.loadSystemFont(13) ~= nil
+  if cjk then lineH, ROWS, maxW = 16, 12, 296
+  else lineH, ROWS, maxW = 8, 26, 304 end
+  offsets = { 1 }
   page = 1
+  gotoPage(1)
   mode = "read"
-end
-
-local totalPages = function() return math.max(1, math.ceil(#lines / ROWS)) end
-local function turn(d)
-  page = rg.clamp(page + d, 1, totalPages())
+  msg = nil
 end
 
 function love.load()
@@ -111,12 +115,15 @@ function love.update(dt)
     if #files > 0 then
       if rg.pressed("up") then sel = (sel - 1) % #files end
       if rg.pressed("down") then sel = (sel + 1) % #files end
+      if rg.pressed("l1") then sel = math.max(0, sel - 9) end
+      if rg.pressed("r1") then sel = math.min(#files - 1, sel + 9) end
       if rg.pressed("a") then open(sel + 1) end
     end
   else
-    if rg.pressed("right") or rg.pressed("down") or rg.pressed("a") then turn(1) end
-    if rg.pressed("left") or rg.pressed("up") or rg.pressed("l1") then turn(-1) end
-    if rg.pressed("r1") then turn(5) end
+    if rg.pressed("right") or rg.pressed("a") or rg.pressed("down") then gotoPage(page + 1) end
+    if rg.pressed("left") or rg.pressed("up") then gotoPage(page - 1) end
+    if rg.btn("r1") then gotoPage(page + 10) end
+    if rg.btn("l1") then gotoPage(page - 10) end
     if rg.pressed("b") then mode = "list" end
   end
   if rg.pressed("start") then love.event.quit() end
@@ -125,38 +132,59 @@ end
 
 function love.draw()
   rg.begin()
-  rg.clear(1)
+  rg.clear(1)                       -- near-black background
 
   if mode == "list" then
-    rg.text("EBOOKS", rg.W / 2, 8, { color = 8, align = "center", scale = 2, shadow = 1 })
-    if #files == 0 then
-      rg.text("NO TEXT FILES", rg.W / 2, 120, { color = 9, align = "center" })
-      rg.text("PUT .txt IN /roms/ebooks", rg.W / 2, 134, { color = 7, align = "center" })
-    else
-      local first = math.max(0, math.min(sel - 9, #files - 18))
-      for i = first + 1, math.min(#files, first + 18) do
-        local y = 40 + (i - first - 1) * 10
-        local s = rg.trunc(files[i], 280)
-        rg.textAuto((i - 1 == sel and "> " or "  ") .. s, 8, y, { color = (i - 1 == sel) and 11 or 7 })
-      end
-    end
-    rg.rectFill(0, rg.H - 10, rg.W, 10, 1)
-    rg.text("U/D SELECT   A OPEN   START EXIT", rg.W / 2, rg.H - 9, { color = 7, align = "center" })
-  else
-    local head = rg.trunc(title, 250)
-    rg.textAuto(head, 4, 1, { color = 12 })
-    rg.text(page .. "/" .. totalPages(), rg.W - 4, 2, { color = 7, align = "right" })
+    rg.rectFill(0, 0, rg.W, 22, 2)
+    rg.text("EBOOKS", 8, 5, { color = 8, scale = 2 })
+    rg.text(tostring(#files) .. " ITEMS", rg.W - 8, 8, { color = 7, align = "right" })
 
-    local startLine = (page - 1) * ROWS + 1
-    for i = 0, ROWS - 1 do
-      local ln = lines[startLine + i]
-      if ln then
-        if cjkMode then rg.textAuto(ln, 4, 12 + i * lineH, { size = 12, color = 6 })
-        else rg.text(ln, 4, 12 + i * lineH, { color = 6 }) end
+    if #files == 0 then
+      rg.textAuto("NO TEXT FILES", rg.W / 2, 108, { color = 9, align = "center" })
+      rg.text("PUT .txt FILES IN /roms/ebooks", rg.W / 2, 124, { color = 6, align = "center" })
+    else
+      local first = math.max(1, math.min(sel + 1 - 8, #files - 15))
+      for i = first, math.min(#files, first + 15) do
+        local y = 30 + (i - first) * 12
+        local chosen = (i - 1 == sel)
+        if chosen then rg.rectFill(0, y - 2, rg.W, 12, 2) end
+        rg.textAuto((chosen and "> " or "  ") .. rg.trunc(rg.toUtf8(baseName(files[i])), 285, { size = 10 }),
+          6, y, { size = 10, color = chosen and 11 or 7 })
+      end
+      local barY = rg.H - 18
+      rg.rectFill(8, barY, rg.W - 16, 4, 2)
+      if #files > 16 then
+        rg.rectFill(8, barY, math.floor((rg.W - 16) * (sel + 1) / #files), 4, 12)
       end
     end
-    rg.rectFill(0, rg.H - 10, rg.W, 10, 1)
-    rg.text("L/R PAGE  U/D LINE  B LIST  START", rg.W / 2, rg.H - 9, { color = 7, align = "center" })
+    rg.text("U/D SELECT   A OPEN   L1/R1 PAGE   START", rg.W / 2, rg.H - 9, { color = 6, align = "center" })
+  else
+    -- header
+    rg.rectFill(0, 0, rg.W, 16, 2)
+    rg.textAuto(rg.trunc(title, 230, { size = 10 }), 6, 3, { size = 10, color = 12 })
+    local tp = totalPagesKnown()
+    rg.text("P" .. page .. (tp and ("/" .. tp) or ""), rg.W - 6, 4, { color = 7, align = "right" })
+
+    -- body
+    local y = 22
+    for i = 1, ROWS do
+      local ln = curLines[i]
+      if ln then
+        if cjk then rg.textAuto(ln, 8, y, { size = 13, color = 7 })
+        else rg.text(ln, 6, y, { color = 7 }) end
+      end
+      y = y + lineH
+    end
+
+    -- footer: progress + hint
+    local py = rg.H - 14
+    rg.rectFill(8, py, rg.W - 16, 3, 2)
+    if rawLen > 0 then
+      local prog = math.min(1, (offsets[page] or 1) / rawLen)
+      rg.rectFill(8, py, math.floor((rg.W - 16) * prog), 3, 11)
+    end
+    rg.text("L/R PAGE  U/D LINE  B LIST", 8, rg.H - 10, { color = 6 })
+    if msg then rg.textAuto(msg, rg.W - 8, rg.H - 10, { color = 9, align = "right" }) end
   end
 
   rg.finish()

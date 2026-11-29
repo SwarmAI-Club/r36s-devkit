@@ -14,6 +14,7 @@ trap 'rm -rf "$STAGE"' EXIT
 cp -a "$GAME_DIR/." "$STAGE/"
 cp "$ROOT/sdk/rg.lua" "$STAGE/rg.lua"
 cp "$ROOT/assets/font8x8.png" "$STAGE/font8x8.png"
+cp "$ROOT/assets/gbk.bin" "$STAGE/gbk.bin"
 rm -rf "$STAGE/.git" "$STAGE"/.DS_Store
 find "$STAGE" -maxdepth 1 -name '*.love' -delete
 

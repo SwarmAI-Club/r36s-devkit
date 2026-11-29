@@ -42,6 +42,6 @@ nmcli -t -f NAME con show 2>/dev/null | while IFS= read -r c; do
 done
 
 echo "-- ip --"; ip -4 addr 2>&1 | grep -E "inet |^[0-9]+:"
-echo "-- dmesg (wifi) --"; dmesg 2>/dev/null | grep -iE "8188|wlan|usb 1-1" | tail -20
+echo "-- dmesg (usb/wifi, last 40) --"; dmesg 2>/dev/null | grep -iE "usb|8188|wlan|dwc|hub" | tail -40
 echo "===== done ====="
 sync

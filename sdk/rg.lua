@@ -143,6 +143,7 @@ local ANALOG = { left = {"leftx", -1}, right = {"leftx", 1}, up = {"lefty", -1},
 --   physical X (top)   = SDL "y" (north), physical Y (left)  = SDL "x" (west)
 rg.padLabels = "device"          -- "device" = physical labels, "sdl" = raw SDL
 rg.rawMap = {}                   -- name -> 1-based joystick button index (from rg.loadPadMap)
+rg.quitCombo = true              -- START+SELECT quits (SDK apps)
 function rg.loadPadMap(path)
   local f = io.open(path or "/roms/gp-map.txt", "r")
   if not f then return false end
@@ -217,6 +218,10 @@ function rg.update()
   end
   if scaleMsgT > 0 then scaleMsgT = math.max(0, scaleMsgT - 1 / 60) end
   local p = prev or {}
+  if rg.quitCombo ~= false and state.start and state.back and
+     ((not p.start) or (not p.back)) then
+    love.event.quit()
+  end
   if rg.scaleHotkey and state.l1 and state.r1 and
      ((not p.l1) or (not p.r1)) then
     rg.cycleScaleMode()
@@ -674,6 +679,7 @@ function rg.init(o)
   rg.canvas = love.graphics.newCanvas(rg.W, rg.H)
   rg.canvas:setFilter("nearest", "nearest")
   loadFont()
+  pcall(rg.loadPadMap)
   local disp = rg.load("rg_display", nil)
   if type(disp) == "table" and disp.mode then
     for _, m in ipairs(SCALE_ORDER) do if m == disp.mode then rg.scaleMode = m end end

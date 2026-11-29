@@ -114,6 +114,7 @@ rfkill unblock all 2>/dev/null
 systemctl restart NetworkManager 2>/dev/null
 
 echo "-- 6c. wifi self-heal service"
+[ -f "$B/r36s-wifi-boot.sh" ] && install -m 755 "$B/r36s-wifi-boot.sh" /usr/local/bin/r36s-wifi-boot.sh
 if [ -f "$B/r36s-wifi-fix.service" ]; then
   cp -f "$B/r36s-wifi-fix.service" /etc/systemd/system/r36s-wifi-fix.service
   systemctl daemon-reload
@@ -124,8 +125,8 @@ fi
 
 echo "-- 7. optional WiFi profile (roms/ports/offline/wifi.txt: line1=SSID, line2=password)"
 if [ -f "$B/wifi.txt" ]; then
-  SSID=$(sed -n '1p' "$B/wifi.txt" | tr -d '\r')
-  PSK=$(sed -n '2p' "$B/wifi.txt" | tr -d '\r')
+  SSID=$(grep -v '^[[:space:]]*#' "$B/wifi.txt" | sed -n '1p' | tr -d '\r')
+  PSK=$(grep -v '^[[:space:]]*#' "$B/wifi.txt" | sed -n '2p' | tr -d '\r')
   if [ -n "$SSID" ] && [ -n "$PSK" ]; then
     F="/etc/NetworkManager/system-connections/offline-wifi.nmconnection"
     {

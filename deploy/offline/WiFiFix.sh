@@ -27,6 +27,16 @@ for d in /sys/bus/usb/devices/*/; do
   echo "$(basename "$d")  $(cat "$d/idVendor"):$(cat "$d/idProduct")  $(cat "$d/product" 2>/dev/null)"
 done
 
+echo "-- regulators (wifi power) --"
+for r in /sys/class/regulator/*/; do
+  [ -f "$r/name" ] || continue
+  n=$(cat "$r/name")
+  case "$n" in *wifi*|*vcc*|*usb*) echo "$(basename $r) $n state=$(cat $r/state 2>/dev/null)";; esac
+done
+
+echo "-- gpio / wifi module bits --"
+dmesg 2>/dev/null | grep -iE "wifi|vcc" | tail -10
+
 echo "-- rfkill --"; rfkill list 2>&1; rfkill unblock all 2>&1
 
 echo "-- powersave off --"

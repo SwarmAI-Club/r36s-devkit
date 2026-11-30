@@ -98,6 +98,7 @@ echo "-- 6a2. gamepad debug port"
 echo "-- 6b. global exit hotkey service (covers retroarch / love / mpv)"
 if [ -f "$B/r36s-hotkey.service" ]; then
   cp -f "$B/r36s-hotkey.service" /etc/systemd/system/r36s-hotkey.service
+  chmod 644 /etc/systemd/system/r36s-hotkey.service
   systemctl daemon-reload
   systemctl enable r36s-hotkey.service >/dev/null 2>&1
   systemctl restart r36s-hotkey.service
@@ -117,6 +118,7 @@ echo "-- 6c. wifi self-heal service"
 [ -f "$B/r36s-wifi-boot.sh" ] && install -m 755 "$B/r36s-wifi-boot.sh" /usr/local/bin/r36s-wifi-boot.sh
 if [ -f "$B/r36s-wifi-fix.service" ]; then
   cp -f "$B/r36s-wifi-fix.service" /etc/systemd/system/r36s-wifi-fix.service
+  chmod 644 /etc/systemd/system/r36s-wifi-fix.service
   systemctl daemon-reload
   systemctl enable r36s-wifi-fix.service >/dev/null 2>&1
   systemctl restart r36s-wifi-fix.service

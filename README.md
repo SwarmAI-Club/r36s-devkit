@@ -84,6 +84,15 @@ deploy/                 port launchers + one-shot installer
 docs/                   install / dev setup / API / controls / media apps
 ```
 
+## Courses (S1–S3, design ready / on hold)
+
+| Doc | Content |
+|---|---|
+| [docs/course-6plus1-console.md](docs/course-6plus1-console.md) | **6+1 lessons**: hardware → OS → coding → AI → showcase + party |
+| [docs/course-middle-school.md](docs/course-middle-school.md) | Deep course A (coding→AI games) + course B (movable brain × device, STEM+AI) |
+
+> Courses start only after the console platform and the "movable brain × device" platform are ready.
+
 ## Design guidelines
 
 - Design at 320×240; a 16×16 sprite is "big", an 8×8 sprite is "normal".

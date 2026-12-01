@@ -92,6 +92,9 @@ ls -l /usr/local/bin/love.sh.orig /usr/local/bin/mediaplayer.sh.orig 2>/dev/null
 echo "-- 6a. WiFiFix port"
 [ -f "$B/WiFiFix.sh" ] && install -m 755 "$B/WiFiFix.sh" /roms/ports/WiFiFix.sh && echo WiFiFix.sh OK
 
+echo "-- 6a1. wifi enable port"
+[ -f "$B/WiFiEnable.sh" ] && install -m 755 "$B/WiFiEnable.sh" /roms/ports/WiFiEnable.sh && echo WiFiEnable.sh OK
+
 echo "-- 6a2. gamepad debug port"
 [ -f "$B/GPDebug.sh" ] && install -m 755 "$B/GPDebug.sh" /roms/ports/GPDebug.sh && echo GPDebug.sh OK
 

@@ -16,6 +16,7 @@ for f in Photos.sh Music.sh Ebook.sh CTest.sh YouTube.sh; do
   cp "$ROOT/deploy/ports/$f" "$STAGE/roms/ports/$f"
 done
 cp "$ROOT/deploy/offline/WiFiFix.sh"  "$STAGE/roms/ports/WiFiFix.sh"
+cp "$ROOT/deploy/offline/WiFiEnable.sh" "$STAGE/roms/ports/WiFiEnable.sh"
 cp "$ROOT/deploy/offline/GPDebug.sh"  "$STAGE/roms/ports/GPDebug.sh"
 mkdir -p "$STAGE/roms/ports/images"
 cp "$ROOT"/assets/icons/*.png "$STAGE/roms/ports/images/"

@@ -37,6 +37,14 @@ done
 echo "-- gpio / wifi module bits --"
 dmesg 2>/dev/null | grep -iE "wifi|vcc" | tail -10
 
+echo "-- wifi-toggle persistent state --"
+echo "blacklist WIFI-TOGGLE:"; grep -n "WIFI-TOGGLE" /etc/modprobe.d/blacklist.conf 2>/dev/null || echo "  none"
+echo "disabled modules list:"; cat /etc/wifi_disabled_modules.list 2>/dev/null || echo "  none"
+echo "wifi-usb-old-scheme.service:"; ls -l /etc/systemd/system/wifi-usb-old-scheme.service 2>/dev/null || echo "  none"
+systemctl is-enabled wifi-usb-old-scheme.service 2>/dev/null || true
+echo "dwc2 driver bind:"; ls -d /sys/bus/platform/drivers/dwc2/ff300000.usb 2>/dev/null || echo "  not bound"
+echo "usbcore.old_scheme_first:"; cat /sys/module/usbcore/parameters/old_scheme_first 2>/dev/null
+
 echo "-- rfkill --"; rfkill list 2>&1; rfkill unblock all 2>&1
 
 echo "-- powersave off --"
